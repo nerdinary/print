@@ -1,0 +1,8 @@
+[Unit]
+Description=Clean expired temporary uploads and scans for Print Appliance
+
+[Service]
+Type=oneshot
+Environment=DATA_DIR=/var/lib/print-appliance
+Environment=TTL_SECONDS=7200
+ExecStart=/usr/local/bin/print-appliance --cleanup-only

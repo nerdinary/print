@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#F6F7F8">
+  <title>Samsung SCX-3400</title>
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 9V3h12v6"/>
+            <rect x="3" y="9" width="18" height="9" rx="2"/>
+            <path d="M7 15h10v6H7z"/>
+            <circle cx="17.5" cy="12.5" r="0.8" fill="currentColor" stroke="none"/>
+          </svg>
+        </span>
+        <div>
+          <h1 id="printer-model" class="brand-title">Samsung SCX-3400</h1>
+          <p id="printer-sub" class="brand-sub">Connecting…</p>
+        </div>
+      </div>
+
+      <nav class="mode-switch" role="tablist" aria-label="Function">
+        <button id="tab-print" class="mode-btn is-active" role="tab" aria-selected="true" aria-controls="panel-print" data-tab="print">
+          Print
+        </button>
+        <button id="tab-scan" class="mode-btn" role="tab" aria-selected="false" aria-controls="panel-scan" data-tab="scan">
+          Scan
+          <span id="scan-count-pill" class="count-pill" hidden>0</span>
+        </button>
+      </nav>
+
+      <div class="hardware-status" id="status-widget" title="Click to refresh status">
+        <button type="button" id="status-refresh" class="status-pill" aria-label="Refresh printer status">
+          <span class="led" id="status-led"></span>
+          <span id="status-label">Checking…</span>
+        </button>
+        <div class="toner-meter" id="toner-meter" hidden>
+          <span class="toner-text">Toner <strong id="toner-pct">—</strong></span>
+          <span class="toner-track" aria-hidden="true">
+            <span class="toner-fill" id="toner-fill"></span>
+          </span>
+        </div>
+      </div>
+    </div>
+    <div id="status-banner" class="status-banner" hidden role="status"></div>
+  </header>
+
+  <main class="shell">
+    <!-- ======================== PRINT WORKSPACE ======================== -->
+    <section id="panel-print" class="workbench" role="tabpanel" aria-labelledby="tab-print">
+      <div class="stage">
+        <!-- Empty dropzone -->
+        <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Choose or drop a PDF or image to print">
+          <input id="file-input" type="file" accept=".pdf,image/*" hidden>
+          <div class="dropzone-sheet">
+            <svg class="drop-icon" viewBox="0 0 40 40" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M11 6h12l8 8v20a2 2 0 0 1-2 2H11a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z"/>
+              <path d="M23 6v8h8"/>
+              <path d="M20 27V17"/>
+              <path d="M16 21l4-4 4 4"/>
+            </svg>
+            <p class="drop-heading">Drop a PDF or image onto the paper bed</p>
+            <p class="drop-hint">PDF, PNG, JPG, WebP, or TIFF up to 64 MB. Processed locally.</p>
+            <span class="btn btn-secondary">Choose file</span>
+          </div>
+        </div>
+
+        <!-- Active document preview -->
+        <div id="preview-wrap" class="preview-wrap" hidden>
+          <div class="stage-bar">
+            <div class="doc-meta">
+              <strong id="doc-name" class="doc-name">document.pdf</strong>
+              <span id="doc-info" class="doc-info">1 page</span>
+            </div>
+            <div class="stage-actions">
+              <button type="button" id="btn-replace-file" class="btn btn-ghost btn-sm">Replace file</button>
+              <button type="button" id="btn-clear-file" class="btn btn-ghost btn-sm">Clear</button>
+            </div>
+          </div>
+
+          <div class="paper-bed">
+            <div id="paper-sheet" class="paper-sheet is-portrait is-fit">
+              <img id="preview-img" class="preview-img" alt="Document preview">
+              <div id="preview-loading" class="preview-loading" hidden>Rendering page…</div>
+            </div>
+          </div>
+
+          <div id="page-nav" class="page-nav" hidden>
+            <button type="button" id="btn-prev-page" class="btn btn-ghost btn-sm" aria-label="Previous page">Previous</button>
+            <span id="page-counter" class="page-counter">Page 1 of 1</span>
+            <button type="button" id="btn-next-page" class="btn btn-ghost btn-sm" aria-label="Next page">Next</button>
+            <button type="button" id="btn-toggle-page" class="btn btn-secondary btn-sm">Included</button>
+          </div>
+
+          <div id="thumb-strip" class="thumb-strip" hidden aria-label="Document pages"></div>
+        </div>
+      </div>
+
+      <aside class="rail">
+        <form id="print-form" class="control-stack">
+          <div class="field">
+            <label for="opt-pages">Pages</label>
+            <div class="seg-group" role="group" aria-label="Page range mode">
+              <button type="button" class="seg is-active" data-pages-mode="all">All pages</button>
+              <button type="button" class="seg" data-pages-mode="custom">Custom</button>
+            </div>
+            <input id="opt-pages" type="text" class="text-input" value="all" placeholder="e.g. 1-3, 5" hidden autocomplete="off" spellcheck="false">
+            <p id="pages-hint" class="field-hint" hidden>Click thumbnails or type ranges like 1-3, 5.</p>
+          </div>
+
+          <div class="field-row">
+            <div class="field">
+              <label for="opt-copies">Copies</label>
+              <div class="stepper">
+                <button type="button" id="copies-dec" class="stepper-btn" aria-label="Decrease copies">−</button>
+                <input id="opt-copies" type="number" min="1" max="99" value="1" class="stepper-val">
+                <button type="button" id="copies-inc" class="stepper-btn" aria-label="Increase copies">+</button>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="opt-paper">Paper</label>
+              <select id="opt-paper" class="select-input">
+                <option value="A4" selected>A4</option>
+                <option value="Letter">Letter</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Orientation</label>
+            <div class="seg-group" id="opt-orientation" role="group" aria-label="Orientation">
+              <button type="button" class="seg is-active" data-val="auto">Auto</button>
+              <button type="button" class="seg" data-val="portrait">Portrait</button>
+              <button type="button" class="seg" data-val="landscape">Landscape</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Scaling</label>
+            <div class="seg-group" id="opt-scaling" role="group" aria-label="Scaling">
+              <button type="button" class="seg is-active" data-val="fit">Fit page</button>
+              <button type="button" class="seg" data-val="fill">Fill</button>
+              <button type="button" class="seg" data-val="actual">Actual size</button>
+            </div>
+          </div>
+
+          <div id="print-error" class="inline-alert is-error" hidden role="alert"></div>
+
+          <button type="submit" id="btn-print" class="btn btn-primary btn-lg" disabled>
+            Print
+          </button>
+        </form>
+
+        <!-- Active / Recent print job tracker -->
+        <div id="job-panel" class="job-panel" hidden>
+          <div class="job-panel-head">
+            <h2>Print activity</h2>
+          </div>
+          <div id="job-list" class="job-list"></div>
+        </div>
+      </aside>
+    </section>
+
+    <!-- ======================== SCAN WORKSPACE ======================== -->
+    <section id="panel-scan" class="workbench" role="tabpanel" aria-labelledby="tab-scan" hidden>
+      <div class="stage">
+        <div class="stage-bar">
+          <div class="doc-meta">
+            <strong id="scan-deck-title" class="doc-name">Scanned pages</strong>
+            <span id="scan-deck-info" class="doc-info">Flatbed ready</span>
+          </div>
+          <div class="stage-actions">
+            <button type="button" id="btn-clear-scans" class="btn btn-ghost btn-sm" hidden>Clear all</button>
+          </div>
+        </div>
+
+        <!-- Flatbed preview & drag-to-crop pane -->
+        <div id="scan-preview-pane" class="scan-preview-pane" hidden>
+          <div class="stage-bar stage-bar-sub">
+            <div class="doc-meta">
+              <strong class="doc-name">Flatbed preview</strong>
+              <span id="crop-readout" class="doc-info">Drag on preview to crop</span>
+            </div>
+            <div class="stage-actions">
+              <button type="button" id="btn-reset-crop" class="btn btn-ghost btn-sm" hidden>Reset crop</button>
+              <button type="button" id="btn-close-preview" class="btn btn-ghost btn-sm">Hide</button>
+            </div>
+          </div>
+          <div class="crop-bed">
+            <div id="crop-stage" class="crop-stage">
+              <img id="crop-img" class="crop-img" alt="Flatbed preview" draggable="false">
+              <div id="crop-box" class="crop-box" hidden>
+                <span class="crop-handle is-nw" data-handle="nw"></span>
+                <span class="crop-handle is-ne" data-handle="ne"></span>
+                <span class="crop-handle is-sw" data-handle="sw"></span>
+                <span class="crop-handle is-se" data-handle="se"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="scan-bed" class="paper-bed scan-bed">
+          <!-- Sweeping light bar shown during active flatbed capture -->
+          <div id="scan-progress" class="scan-progress" hidden>
+            <div class="scan-sheet-live">
+              <div class="scan-beam"></div>
+              <p class="scan-live-title">Scanning flatbed…</p>
+              <p id="scan-live-detail" class="scan-live-detail">300 DPI, Colour</p>
+            </div>
+          </div>
+
+          <!-- Empty scan state -->
+          <div id="scan-empty" class="scan-empty">
+            <svg class="drop-icon" viewBox="0 0 40 40" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="7" y="6" width="26" height="28" rx="2"/>
+              <line x1="5" y1="20" x2="35" y2="20" stroke-width="2"/>
+              <path d="M13 13h14M13 26h9"/>
+            </svg>
+            <p class="drop-heading">Place a page face-down on the glass</p>
+            <p class="drop-hint">Scan one page or build a multi-page document. Rotate, reorder, and export as PDF or images.</p>
+          </div>
+
+          <!-- Grid of scanned pages -->
+          <div id="scan-grid" class="scan-grid" hidden></div>
+        </div>
+      </div>
+
+      <aside class="rail">
+        <div class="control-stack">
+          <div class="field">
+            <label>Colour mode</label>
+            <div class="seg-group" id="scan-mode" role="group" aria-label="Colour mode">
+              <button type="button" class="seg is-active" data-val="Color">Colour</button>
+              <button type="button" class="seg" data-val="Gray">Grayscale</button>
+              <button type="button" class="seg" data-val="Lineart">B&amp;W</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Resolution</label>
+            <div class="seg-group" id="scan-res" role="group" aria-label="Resolution">
+              <button type="button" class="seg" data-val="150">150 DPI</button>
+              <button type="button" class="seg is-active" data-val="300">300 DPI</button>
+              <button type="button" class="seg" data-val="600">600 DPI</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Scan area</label>
+            <div class="seg-group" id="scan-area" role="group" aria-label="Scan area">
+              <button type="button" class="seg is-active" data-val="A4">A4 (210 × 297 mm)</button>
+              <button type="button" class="seg" data-val="Full">Full glass</button>
+            </div>
+            <p id="crop-area-hint" class="field-hint" hidden></p>
+          </div>
+
+          <div id="scan-error" class="inline-alert is-error" hidden role="alert"></div>
+
+          <div class="scan-btn-row">
+            <button type="button" id="btn-preview" class="btn btn-secondary btn-lg">
+              Preview
+            </button>
+            <button type="button" id="btn-scan" class="btn btn-primary btn-lg">
+              Scan page
+            </button>
+          </div>
+
+          <div id="scan-export" class="export-box" hidden>
+            <p class="export-title">Download batch</p>
+            <div class="export-actions">
+              <a id="dl-pdf" class="btn btn-secondary" href="#">Download PDF</a>
+              <a id="dl-png" class="btn btn-ghost" href="#">PNG</a>
+              <a id="dl-jpg" class="btn btn-ghost" href="#">JPG</a>
+            </div>
+            <p id="export-hint" class="field-hint"></p>
+          </div>
+        </div>
+      </aside>
+    </section>
+  </main>
+
+  <!-- Full-size scanned page lightbox -->
+  <div id="lightbox" class="lightbox" hidden role="dialog" aria-modal="true" aria-label="Scanned page preview">
+    <div class="lightbox-bar">
+      <span id="lightbox-title">Page 1</span>
+      <div class="lightbox-actions">
+        <a id="lightbox-dl" class="btn btn-ghost btn-sm" href="#">Download PNG</a>
+        <button type="button" id="lightbox-close" class="btn btn-secondary btn-sm">Close</button>
+      </div>
+    </div>
+    <div class="lightbox-stage">
+      <img id="lightbox-img" alt="Scanned page full view">
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

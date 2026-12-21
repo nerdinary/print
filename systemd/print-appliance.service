@@ -1,0 +1,22 @@
+[Unit]
+Description=Samsung SCX-3400 Print & Scan Web Appliance
+After=network-online.target cups.service avahi-daemon.service
+Wants=network-online.target cups.service
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+Environment=LISTEN_ADDR=:80
+Environment=PRINTER_IP=192.168.1.50
+Environment=CUPS_PRINTER=scx3400
+Environment=DATA_DIR=/var/lib/print-appliance
+Environment=TTL_SECONDS=7200
+EnvironmentFile=-/etc/default/print-appliance
+ExecStart=/usr/local/bin/print-appliance
+Restart=always
+RestartSec=3
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
