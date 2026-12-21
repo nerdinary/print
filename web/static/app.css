@@ -766,6 +766,11 @@ button, input, select {
   color: var(--slate);
 }
 
+.job-badge.is-unknown {
+  background: #FFFBEB;
+  color: var(--warn);
+}
+
 .job-sub {
   font-size: 12px;
   color: var(--slate);

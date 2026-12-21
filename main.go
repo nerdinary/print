@@ -1081,7 +1081,13 @@ func (s *Server) queryCupsJob(jobID string) JobRecord {
 	}
 	s.jobsMu.Unlock()
 
-	outA, _, _ := runCmd(5*time.Second, "lpstat", "-W", "not-completed", "-l", "-o", s.cfg.CupsPrinter)
+	outA, _, errA := runCmd(5*time.Second, "lpstat", "-W", "not-completed", "-l", "-o", s.cfg.CupsPrinter)
+	if errA != nil {
+		rec.State = "unknown"
+		rec.StatusText = "Could not check CUPS queue."
+		rec.CanCancel = false
+		return rec
+	}
 	if blk, ok := parseLpstatBlocks(outA)[jobID]; ok {
 		cups := s.getCupsInfo()
 		stLine := blk["status"]
@@ -1116,7 +1122,13 @@ func (s *Server) queryCupsJob(jobID string) JobRecord {
 		return rec
 	}
 
-	outD, _, _ := runCmd(5*time.Second, "lpstat", "-W", "completed", "-l", "-o", s.cfg.CupsPrinter)
+	outD, _, errD := runCmd(5*time.Second, "lpstat", "-W", "completed", "-l", "-o", s.cfg.CupsPrinter)
+	if errD != nil {
+		rec.State = "unknown"
+		rec.StatusText = "Could not check CUPS job history."
+		rec.CanCancel = false
+		return rec
+	}
 	if blk, ok := parseLpstatBlocks(outD)[jobID]; ok {
 		stLine := blk["status"]
 		low := strings.ToLower(stLine)
@@ -1139,8 +1151,8 @@ func (s *Server) queryCupsJob(jobID string) JobRecord {
 		rec.State = "canceled"
 		rec.StatusText = "Canceled."
 	} else {
-		rec.State = "completed"
-		rec.StatusText = "Completed."
+		rec.State = "unknown"
+		rec.StatusText = "Status unavailable (job not found in CUPS)."
 	}
 	rec.CanCancel = false
 	return rec

@@ -14,6 +14,7 @@
     orientation: "auto",
     scaling: "fit",
     jobPollTimer: null,
+    unknownPollRetries: 0,
     scanSessionId: localStorage.getItem("scx3400_scan_sid") || null,
     scanPages: [],
     scanMode: "Color",
@@ -482,6 +483,7 @@
           paper: $("#opt-paper").value,
         }),
       });
+      state.unknownPollRetries = 0;
       await pollJobs();
       startJobPolling();
       refreshStatus(true);
@@ -495,17 +497,23 @@
   async function pollJobs() {
     try {
       const data = await api("/api/jobs");
-      renderJobs(data.jobs || []);
-      const hasActive = (data.jobs || []).some(
+      const jobs = data.jobs || [];
+      renderJobs(jobs);
+      const hasActive = jobs.some(
         (j) => j.state === "queued" || j.state === "processing"
       );
-      if (!hasActive && state.jobPollTimer) {
+      const hasUnknown = jobs.some((j) => j.state === "unknown");
+      if (hasActive) {
+        state.unknownPollRetries = 0;
+      } else if (hasUnknown && state.unknownPollRetries < 15) {
+        state.unknownPollRetries += 1;
+      } else if (state.jobPollTimer) {
         clearInterval(state.jobPollTimer);
         state.jobPollTimer = null;
         refreshStatus(true);
       }
     } catch {
-      // ignore transient polling error
+      // ignore transient polling error and retry on next tick
     }
   }
 
@@ -533,6 +541,7 @@
         completed: "Printed",
         error: "Error",
         canceled: "Canceled",
+        unknown: "Unknown",
       }[j.state] || j.state;
 
       row.innerHTML = `
