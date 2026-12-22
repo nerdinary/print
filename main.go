@@ -1833,11 +1833,32 @@ func (s *Server) routes() http.Handler {
 	mux.HandleFunc("GET /eSCL/ScannerCapabilities", escl.handleCapabilities)
 	mux.HandleFunc("GET /eSCL/ScannerStatus", escl.handleStatus)
 	mux.HandleFunc("POST /eSCL/ScanJobs", escl.handleCreateJob)
+	mux.HandleFunc("POST /eSCL/ScanJobs/", escl.handleCreateJob)
 	mux.HandleFunc("GET /eSCL/ScanJobs/{id}/NextDocument", escl.handleNextDocument)
 	mux.HandleFunc("GET /eSCL/ScanJobs/{id}/ScanImageInfo", escl.handleImageInfo)
 	mux.HandleFunc("DELETE /eSCL/ScanJobs/{id}", escl.handleDeleteJob)
 
-	return mux
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasPrefix(strings.ToLower(r.URL.Path), "/escl") {
+			rec := &statusRecorder{ResponseWriter: w, code: http.StatusOK}
+			mux.ServeHTTP(rec, r)
+			if rec.code >= 400 && !strings.HasSuffix(r.URL.Path, "/NextDocument") {
+				log.Printf("escl-http: %s %s -> %d (from %s)", r.Method, r.URL.Path, rec.code, r.RemoteAddr)
+			}
+			return
+		}
+		mux.ServeHTTP(w, r)
+	})
+}
+
+type statusRecorder struct {
+	http.ResponseWriter
+	code int
+}
+
+func (sr *statusRecorder) WriteHeader(code int) {
+	sr.code = code
+	sr.ResponseWriter.WriteHeader(code)
 }
 
 func main() {

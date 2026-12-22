@@ -118,8 +118,8 @@ func (m *esclManager) handleCapabilities(w http.ResponseWriter, r *http.Request)
 		host = "print.local"
 	}
 	body := fmt.Sprintf(`<?xml version="1.0" encoding="UTF-8"?>
-<scan:ScannerCapabilities xmlns:scan="http://schemas.hp.com/imaging/escl/2011/05/03" xmlns:pwg="http://www.pwg.org/schemas/2010/12/sm">
-  <pwg:Version>2.63</pwg:Version>
+<scan:ScannerCapabilities xmlns:pwg="http://www.pwg.org/schemas/2010/12/sm" xmlns:scan="http://schemas.hp.com/imaging/escl/2011/05/03">
+  <pwg:Version>2.0</pwg:Version>
   <pwg:MakeAndModel>Samsung SCX-3400 (Proxy)</pwg:MakeAndModel>
   <pwg:SerialNumber>SCX3400-PROXY</pwg:SerialNumber>
   <scan:UUID>%s</scan:UUID>
@@ -127,25 +127,23 @@ func (m *esclManager) handleCapabilities(w http.ResponseWriter, r *http.Request)
   <scan:Platen>
     <scan:PlatenInputCaps>
       <scan:MinWidth>%d</scan:MinWidth>
-      <scan:MaxWidth>%d</scan:MaxWidth>
       <scan:MinHeight>%d</scan:MinHeight>
+      <scan:MaxWidth>%d</scan:MaxWidth>
       <scan:MaxHeight>%d</scan:MaxHeight>
+      <scan:MaxPhysicalWidth>%d</scan:MaxPhysicalWidth>
+      <scan:MaxPhysicalHeight>%d</scan:MaxPhysicalHeight>
+      <scan:MaxOpticalXResolution>600</scan:MaxOpticalXResolution>
+      <scan:MaxOpticalYResolution>600</scan:MaxOpticalYResolution>
       <scan:MaxScanRegions>1</scan:MaxScanRegions>
       <scan:SettingProfiles>
-        <scan:SettingProfile>
+        <scan:SettingProfile name="0">
           <scan:ColorModes>
-            <scan:ColorMode>RGB24</scan:ColorMode>
             <scan:ColorMode>Grayscale8</scan:ColorMode>
-            <scan:ColorMode>BlackAndWhite1</scan:ColorMode>
+            <scan:ColorMode>RGB24</scan:ColorMode>
           </scan:ColorModes>
-          <scan:DocumentFormats>
-            <pwg:DocumentFormat>image/jpeg</pwg:DocumentFormat>
-            <pwg:DocumentFormat>application/pdf</pwg:DocumentFormat>
-            <pwg:DocumentFormat>image/png</pwg:DocumentFormat>
-            <scan:DocumentFormatExt>image/jpeg</scan:DocumentFormatExt>
-            <scan:DocumentFormatExt>application/pdf</scan:DocumentFormatExt>
-            <scan:DocumentFormatExt>image/png</scan:DocumentFormatExt>
-          </scan:DocumentFormats>
+          <scan:ColorSpaces>
+            <scan:ColorSpace>RGB</scan:ColorSpace>
+          </scan:ColorSpaces>
           <scan:SupportedResolutions>
             <scan:DiscreteResolutions>
               <scan:DiscreteResolution><scan:XResolution>75</scan:XResolution><scan:YResolution>75</scan:YResolution></scan:DiscreteResolution>
@@ -156,30 +154,23 @@ func (m *esclManager) handleCapabilities(w http.ResponseWriter, r *http.Request)
               <scan:DiscreteResolution><scan:XResolution>600</scan:XResolution><scan:YResolution>600</scan:YResolution></scan:DiscreteResolution>
             </scan:DiscreteResolutions>
           </scan:SupportedResolutions>
-          <scan:ColorSpaces>
-            <scan:ColorSpace>sRGB</scan:ColorSpace>
-          </scan:ColorSpaces>
-          <scan:CcdChannels>
-            <scan:CcdChannel>NTSC</scan:CcdChannel>
-          </scan:CcdChannels>
+          <scan:DocumentFormats>
+            <pwg:DocumentFormat>image/jpeg</pwg:DocumentFormat>
+            <pwg:DocumentFormat>application/pdf</pwg:DocumentFormat>
+            <pwg:DocumentFormat>image/png</pwg:DocumentFormat>
+          </scan:DocumentFormats>
         </scan:SettingProfile>
       </scan:SettingProfiles>
       <scan:SupportedIntents>
-        <scan:Intent>Document</scan:Intent>
-        <scan:Intent>Photo</scan:Intent>
-        <scan:Intent>Preview</scan:Intent>
-        <scan:Intent>TextAndGraphic</scan:Intent>
+        <scan:SupportedIntent>Document</scan:SupportedIntent>
+        <scan:SupportedIntent>Photo</scan:SupportedIntent>
+        <scan:SupportedIntent>Preview</scan:SupportedIntent>
+        <scan:SupportedIntent>TextAndGraphic</scan:SupportedIntent>
       </scan:SupportedIntents>
-      <scan:MaxOpticalXResolution>600</scan:MaxOpticalXResolution>
-      <scan:MaxOpticalYResolution>600</scan:MaxOpticalYResolution>
-      <scan:RiskyLeftMargin>0</scan:RiskyLeftMargin>
-      <scan:RiskyRightMargin>0</scan:RiskyRightMargin>
-      <scan:RiskyTopMargin>0</scan:RiskyTopMargin>
-      <scan:RiskyBottomMargin>0</scan:RiskyBottomMargin>
     </scan:PlatenInputCaps>
   </scan:Platen>
 </scan:ScannerCapabilities>
-`, m.uuid, host, esclMinDim300, esclMaxWidth300, esclMinDim300, esclMaxHeight300)
+`, m.uuid, host, esclMinDim300, esclMinDim300, esclMaxWidth300, esclMaxHeight300, esclMaxWidth300, esclMaxHeight300)
 
 	w.Header().Set("Content-Type", "text/xml; charset=utf-8")
 	w.WriteHeader(http.StatusOK)
@@ -200,31 +191,26 @@ func (m *esclManager) handleStatus(w http.ResponseWriter, _ *http.Request) {
 	for _, j := range m.jobs {
 		age := int(time.Since(j.createdAt).Seconds())
 		completed := 0
-		toTransfer := 1
 		if j.delivered {
 			completed = 1
-			toTransfer = 0
-		} else if j.state == "Canceled" || j.state == "Aborted" {
-			toTransfer = 0
 		}
 		fmt.Fprintf(&jobsXML, `
     <scan:JobInfo>
       <pwg:JobUri>/eSCL/ScanJobs/%s</pwg:JobUri>
       <pwg:JobUuid>%s</pwg:JobUuid>
       <scan:Age>%d</scan:Age>
-      <pwg:ImagesCompleted>%d</pwg:ImagesCompleted>
-      <pwg:ImagesToTransfer>%d</pwg:ImagesToTransfer>
       <pwg:JobState>%s</pwg:JobState>
+      <pwg:ImagesCompleted>%d</pwg:ImagesCompleted>
       <pwg:JobStateReasons>
         <pwg:JobStateReason>%s</pwg:JobStateReason>
       </pwg:JobStateReasons>
-    </scan:JobInfo>`, j.id, j.id, age, completed, toTransfer, j.state, j.reason)
+    </scan:JobInfo>`, j.id, j.id, age, j.state, completed, j.reason)
 	}
 	m.mu.Unlock()
 
 	body := fmt.Sprintf(`<?xml version="1.0" encoding="UTF-8"?>
-<scan:ScannerStatus xmlns:scan="http://schemas.hp.com/imaging/escl/2011/05/03" xmlns:pwg="http://www.pwg.org/schemas/2010/12/sm">
-  <pwg:Version>2.63</pwg:Version>
+<scan:ScannerStatus xmlns:pwg="http://www.pwg.org/schemas/2010/12/sm" xmlns:scan="http://schemas.hp.com/imaging/escl/2011/05/03">
+  <pwg:Version>2.0</pwg:Version>
   <pwg:State>%s</pwg:State>
   <scan:Jobs>%s
   </scan:Jobs>
@@ -239,6 +225,7 @@ func (m *esclManager) handleStatus(w http.ResponseWriter, _ *http.Request) {
 func (m *esclManager) handleCreateJob(w http.ResponseWriter, r *http.Request) {
 	raw, err := io.ReadAll(io.LimitReader(r.Body, 256*1024))
 	if err != nil {
+		log.Printf("escl: POST %s read err: %v", r.URL.Path, err)
 		http.Error(w, "Could not read request body", http.StatusBadRequest)
 		return
 	}
@@ -246,6 +233,7 @@ func (m *esclManager) handleCreateJob(w http.ResponseWriter, r *http.Request) {
 	var settings esclScanSettings
 	if len(bytes.TrimSpace(raw)) > 0 {
 		if err := xml.Unmarshal(raw, &settings); err != nil {
+			log.Printf("escl: XML parse error: %v", err)
 			http.Error(w, "Invalid ScanSettings XML", http.StatusBadRequest)
 			return
 		}
@@ -380,11 +368,7 @@ func (m *esclManager) handleCreateJob(w http.ResponseWriter, r *http.Request) {
 		log.Printf("escl job %s: %s %dDPI %s (%dx%d, %d KB) in %.2fs", job.id, mode, dpi, format, b.Dx(), b.Dy(), len(encoded)/1024, time.Since(t0).Seconds())
 	}()
 
-	host := r.Host
-	if host == "" {
-		host = "print.local"
-	}
-	w.Header().Set("Location", fmt.Sprintf("http://%s/eSCL/ScanJobs/%s", host, job.id))
+	w.Header().Set("Location", fmt.Sprintf("/eSCL/ScanJobs/%s", job.id))
 	w.WriteHeader(http.StatusCreated)
 }
 

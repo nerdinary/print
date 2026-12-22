@@ -6,11 +6,11 @@
     <type>_uscan._tcp</type>
     <port>80</port>
     <txt-record>txtvers=1</txt-record>
-    <txt-record>vers=2.63</txt-record>
+    <txt-record>vers=2.0</txt-record>
     <txt-record>rs=eSCL</txt-record>
     <txt-record>ty=Samsung SCX-3400 (Proxy)</txt-record>
     <txt-record>pdl=image/jpeg,application/pdf,image/png</txt-record>
-    <txt-record>cs=color,grayscale,binary</txt-record>
+    <txt-record>cs=color,grayscale</txt-record>
     <txt-record>is=platen</txt-record>
     <txt-record>duplex=F</txt-record>
     <txt-record>uuid=20130a33-09e2-3069-554d-dd96fbd9c593</txt-record>
