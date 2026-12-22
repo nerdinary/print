@@ -2,7 +2,7 @@
 
 A small web app for an old Wi-Fi Samsung SCX-3400 printer/scanner. Instead of hunting for drivers on every device (or relying on Rosetta on macOS and the Samsung app on Android), drop this on a Linux box or Proxmox LXC and print or scan straight from a browser.
 
-It also shares the printer over CUPS, so macOS, iOS, Android, Windows, and Linux can still print from their normal system print dialogs without installing drivers.
+It also shares the printer over CUPS and exposes standard AirScan (eSCL) over mDNS, so macOS, iOS, Android, Windows, and Linux can print and scan natively without vendor drivers or Rosetta.
 
 ![Print interface](docs/screenshot-print.png)
 
@@ -21,6 +21,7 @@ It also shares the printer over CUPS, so macOS, iOS, Android, Windows, and Linux
 - Colour, grayscale, or B&W at 150 / 300 / 600 DPI
 - Scan multiple pages, then rotate, reorder, or remove them
 - Download as a single PDF or as PNG/JPG images
+- Works natively with macOS Image Capture, Windows Scan, and Android Mopria Scan via built-in AirScan (eSCL)
 
 **Built to sit idle**
 - Single Go binary with the web UI compiled in, no internet required

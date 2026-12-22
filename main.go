@@ -1810,7 +1810,7 @@ func (s *Server) routes() http.Handler {
 	mux.HandleFunc("GET /api/jobs/{jobId}", s.handleGetJob)
 	mux.HandleFunc("POST /api/jobs/{jobId}/cancel", s.handleCancelJob)
 
-	// Scanning
+	// Scanning (Web UI)
 	mux.HandleFunc("POST /api/scan/preview", s.handleScanPreview)
 	mux.HandleFunc("GET /api/scan/preview.jpg", s.handleScanPreviewImage)
 	mux.HandleFunc("POST /api/scan/sessions", s.handleCreateScanSession)
@@ -1827,6 +1827,15 @@ func (s *Server) routes() http.Handler {
 	mux.HandleFunc("POST /api/scan/sessions/{sid}/reorder", s.handleScanReorder)
 	mux.HandleFunc("DELETE /api/scan/sessions/{sid}/pages/{pid}", s.handleScanDeletePage)
 	mux.HandleFunc("GET /api/scan/sessions/{sid}/download", s.handleScanDownload)
+
+	// Native eSCL / AirScan (macOS Image Capture, Windows Scan, Android Mopria Scan)
+	escl := newESCLManager(s)
+	mux.HandleFunc("GET /eSCL/ScannerCapabilities", escl.handleCapabilities)
+	mux.HandleFunc("GET /eSCL/ScannerStatus", escl.handleStatus)
+	mux.HandleFunc("POST /eSCL/ScanJobs", escl.handleCreateJob)
+	mux.HandleFunc("GET /eSCL/ScanJobs/{id}/NextDocument", escl.handleNextDocument)
+	mux.HandleFunc("GET /eSCL/ScanJobs/{id}/ScanImageInfo", escl.handleImageInfo)
+	mux.HandleFunc("DELETE /eSCL/ScanJobs/{id}", escl.handleDeleteJob)
 
 	return mux
 }

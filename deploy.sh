@@ -38,8 +38,9 @@ fi
 ls -lh "$BIN"
 
 echo "Deploying Print & Scan Appliance to ${TARGET}..."
-ssh -o StrictHostKeyChecking=accept-new "$TARGET" 'mkdir -p /var/lib/print-appliance/uploads /var/lib/print-appliance/scans'
+ssh -o StrictHostKeyChecking=accept-new "$TARGET" 'mkdir -p /var/lib/print-appliance/uploads /var/lib/print-appliance/scans /etc/avahi/services'
 scp "$BIN" "${TARGET}:/usr/local/bin/print-appliance.new"
+scp "$DIR/avahi/scx3400-escl.service" "${TARGET}:/etc/avahi/services/scx3400-escl.service"
 scp "$DIR/systemd/print-appliance.service" \
     "$DIR/systemd/print-appliance-cleanup.service" \
     "$DIR/systemd/print-appliance-cleanup.timer" \
@@ -53,6 +54,7 @@ mv /usr/local/bin/print-appliance.new /usr/local/bin/print-appliance
 systemctl daemon-reload
 systemctl enable --now print-appliance.service print-appliance-cleanup.timer
 systemctl restart print-appliance.service
+systemctl reload-or-restart avahi-daemon.service
 sleep 1
 systemctl is-active print-appliance.service cups.service avahi-daemon.service
 '
